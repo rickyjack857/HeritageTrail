@@ -40,3 +40,9 @@ bun run dev
 - `auth.js` is adapted in `src/lib/auth.ts`, called by Auth and the shared visitor store. Registration checks password confirmation and duplicate emails; login checks registered credentials; dashboard welcomes the saved profile or guest and logout returns to Auth. `/dashboard?guest=true` supports the original guest entry.
 - React renders the results instead of mutating DOM elements, and TanStack navigation replaces the original `.html` redirects.
 - This is academic demonstration authentication, not secure access control. Use made-up credentials only. Accounts and salted PBKDF2 verifiers live in `sessionStorage` until the tab closes; plaintext passwords are never persisted. Favourites and demo visit plans retain their existing browser-local storage. No live authentication or booking service is connected.
+
+## Standalone HTML Deployment
+- `html-website/finalwebsite.html` is the single-file frontend version for static hosting. Its CSS, JavaScript, and bundled photographs are embedded; it needs no build step or backend.
+- Upload it as `index.html` for the hosting root, or keep the filename and visit `/finalwebsite.html`.
+- Wikimedia Commons photo search and Google Maps embeds require internet access. Commons photos are shown only for closely matched places and include source/license attribution; destinations without a verified match keep a location visual.
+- Authentication, bookings, feedback, and contact remain browser-only demonstrations and are not sent to a service.
