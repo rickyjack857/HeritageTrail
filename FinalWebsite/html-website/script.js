@@ -367,9 +367,9 @@ function footer() {
       <div><a class="brand" href="#/"><span class="brand-mark" style="background:var(--gold);color:var(--primary-dark)">H</span><span class="brand-title">HeritageTrail</span></a>
         <p class="mt-3">Local Heritage Discovery and Responsible Tourism Portal. Learn before you travel, respect living traditions, and preserve India's monuments for generations ahead.</p></div>
       <div><h3>Explore Portal</h3><div class="footer-links"><a href="#/explore">Explore Heritage Sites</a><a href="#/visit">Visit Planner & Billing</a><a href="#/gallery">Heritage Gallery</a><a href="#/responsible-tourism">Responsible Tourism</a></div></div>
-      <div><h3>Visitor & Project</h3><div class="footer-links"><a href="#/dashboard">Visitor Dashboard</a><a href="#/feedback">Tourist Feedback</a><a href="#/about">About Team 10</a><a href="#/contact">Contact Us</a></div></div>
+      <div><h3>Visitor & Project</h3><div class="footer-links"><a href="#/dashboard">Visitor Dashboard</a><a href="#/feedback">Tourist Feedback</a><a href="#/about">About HeritageTrail</a><a href="#/contact">Contact Us</a></div></div>
     </div>
-    <div class="copyright"><span>© ${new Date().getFullYear()} Team HeritageTrail · Team 10 · Sri Krishna College of Engineering and Technology, Department of Computer Science.</span><span>Demonstration portal — confirm visitor information with destination authorities; forms use browser-local demo data.</span></div>
+    <div class="copyright"><span>© HeritageTrail · Sri Krishna College of Engineering and Technology, Department of Computer Science.</span><span>Demonstration portal — confirm visitor information with destination authorities; forms use browser-local demo data.</span></div>
   </div></footer>`;
 }
 function card(site) {
@@ -658,7 +658,6 @@ function authPage() {
         ${register ? formField("authMobile", "Mobile Number (10 digits) *", "tel", 'maxlength="10" inputmode="numeric"') : ""}
         ${formField("authPassword", "Password (min 6 characters) *", "password", 'minlength="6" autocomplete="off"')}
         ${register ? formField("authConfirm", "Confirm Password *", "password", 'minlength="6" autocomplete="off"') : ""}
-        ${register ? `<div class="grid grid-2"><div><label for="profileLocation">Preferred Location</label><select class="field" id="profileLocation"><option value="">Choose a location</option>${STATES.map((state) => `<option>${esc(state)}</option>`).join("")}</select></div><div><label for="profileCategory">Heritage Category</label><select class="field" id="profileCategory"><option value="">Choose a category</option>${CATEGORIES.map((category) => `<option>${esc(category)}</option>`).join("")}</select></div></div>` : ""}
         <div id="auth-error" class="error" aria-live="polite"></div><button class="button" type="submit">${register ? "Register (Demo)" : "Sign In (Demo)"}</button>
       </form>
       <button class="button outline mt-4" style="width:100%" type="button" data-action="guest">Continue as Guest</button>
