@@ -1033,7 +1033,7 @@ function authPage() {
         ${register ? formField("authName", "Full Name *", "text", 'autocomplete="off"') : ""}
         ${formField("authEmail", "Email Address *", "email", 'autocomplete="off"')}
         ${register ? formField("authMobile", "Mobile Number (10 digits) *", "tel", 'maxlength="10" inputmode="numeric" autocomplete="off"') : ""}
-        ${formField("authPassword", "Password (min 6 characters) *", "password", `minlength="6" autocomplete="${register ? "new-password" : "off"}"`)}
+        ${formField("authPassword", "Password (min 6 characters) *", "password", 'minlength="6" autocomplete="new-password"')}
         ${register ? formField("authConfirm", "Confirm Password *", "password", 'minlength="6" autocomplete="new-password"') : ""}
         <div id="auth-error" class="error" aria-live="polite"></div><button class="button" type="submit">${register ? "Register (Demo)" : "Sign In (Demo)"}</button>
       </form>

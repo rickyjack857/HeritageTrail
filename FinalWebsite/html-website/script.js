@@ -95,9 +95,11 @@ function readStore(key, fallback) {
 function writeStore(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch (error) {
     console.error(`Could not save ${key} to local storage.`, error);
     toast("This browser could not save the demo data.");
+    return false;
   }
 }
 function esc(value) {
@@ -347,18 +349,19 @@ const NAV_ITEMS = [
 ];
 function header(activePath) {
   const user = getUser();
+  const accountPath = user ? "#/dashboard" : "#/auth";
   return `<header class="header">
     <div class="container header-inner">
       <a class="brand" href="#/" aria-label="HeritageTrail home">
         <span class="brand-mark">H</span><span><span class="brand-title">HeritageTrail</span><span class="brand-subtitle">Discover · Respect · Preserve</span></span>
       </a>
       <nav class="nav" aria-label="Main navigation">${NAV_ITEMS.map(([path, label]) => navLink(path, label, activePath)).join("")}</nav>
-      <a class="button outline small-btn" href="#/auth">${user ? esc(user.name.split(" ")[0]) : "Sign In"}</a>
+      <a class="button outline small-btn" href="${accountPath}">${user ? esc(user.name.split(" ")[0]) : "Sign In"}</a>
       <button class="menu-toggle" type="button" data-action="menu" aria-label="${menuOpen ? "Close menu" : "Open menu"}" aria-expanded="${menuOpen}">${menuOpen ? "✕" : "☰"}</button>
     </div>
     <div class="mobile-menu ${menuOpen ? "open" : ""}"><nav class="container" aria-label="Mobile navigation">
       ${NAV_ITEMS.map(([path, label]) => navLink(path, label, activePath)).join("")}
-      <a class="button mt-3" href="#/auth">${user ? `Account (${esc(user.name)})` : "Sign In / Register"}</a>
+      <a class="button mt-3" href="${accountPath}">${user ? `Account (${esc(user.name)})` : "Sign In / Register"}</a>
     </nav></div>
   </header>`;
 }
@@ -549,7 +552,7 @@ function aboutPage() {
     <div><span class="text-link">◈</span><h3>Key Objectives</h3><p class="muted">Combine destination exploration, visit planning, pass estimation, and site-specific preservation etiquette before every trip.</p></div>
     <div><span class="text-link">♡</span><h3>Community Benefits</h3><p class="muted">Encourage mindful footfall, cleaner monuments, and direct support for certified local guides and traditional artisans.</p></div>
   </div><div class="grid grid-2 mt-10" style="border-top:1px solid var(--border);padding-top:2rem">
-    <div><p class="eyebrow">College Project</p><h2>Team HeritageTrail (Team 10)</h2><p class="muted">Developed by students at Sri Krishna College of Engineering and Technology, Department of Computer Science.</p><div class="panel mt-4"><strong>Team Members</strong><ul>${TEAM.map((name) => `<li class="mt-3">${esc(name)}</li>`).join("")}</ul></div></div>
+    <div><p class="eyebrow">College Project</p><h2>Team HeritageTrail</h2><p class="muted">Developed by students at Sri Krishna College of Engineering and Technology, Department of Computer Science.</p><div class="panel mt-4"><strong>Team Members</strong><ul>${TEAM.map((name) => `<li class="mt-3">${esc(name)}</li>`).join("")}</ul></div></div>
     <div class="panel warm"><h2>Laboratory Development Milestones</h2><ol>${MILESTONES.map((item) => `<li class="mt-4">${esc(item)}</li>`).join("")}</ol><a class="button mt-4" href="#/contact">Contact Team HeritageTrail</a></div>
   </div></div></section>`;
 }
@@ -659,12 +662,12 @@ function authPage() {
     <div class="panel mt-8"><div class="notice"><strong>Demonstration Authentication Only:</strong> Use a made-up password, not a real one. Demo data remains in your browser.</div>
       ${user ? `<div class="panel warm mt-4"><strong>Signed in as ${esc(user.name)}</strong><br><span class="muted">${esc(user.email)}</span><button class="button outline small-btn" style="float:right" data-action="signout" type="button">Sign Out</button></div>` : ""}
       <div class="grid grid-2 mt-6"><button class="button ${!register ? "" : "outline"}" data-action="auth-mode" data-mode="login" type="button">Login</button><button class="button ${register ? "" : "outline"}" data-action="auth-mode" data-mode="register" type="button">Register</button></div>
-      <form id="auth-form" class="grid mt-6" novalidate>
+      <form id="auth-form" class="grid mt-6" autocomplete="off" novalidate>
         ${register ? formField("authName", "Full Name *") : ""}
-        ${formField("authEmail", "Email Address *", "email")}
+        ${formField("authEmail", "Email Address *", "email", 'autocomplete="off"')}
         ${register ? formField("authMobile", "Mobile Number (10 digits) *", "tel", 'maxlength="10" inputmode="numeric"') : ""}
-        ${formField("authPassword", "Password (min 6 characters) *", "password", 'minlength="6" autocomplete="off"')}
-        ${register ? formField("authConfirm", "Confirm Password *", "password", 'minlength="6" autocomplete="off"') : ""}
+        ${formField("authPassword", "Password (min 6 characters) *", "password", 'minlength="6" autocomplete="new-password"')}
+        ${register ? formField("authConfirm", "Confirm Password *", "password", 'minlength="6" autocomplete="new-password"') : ""}
         <div id="auth-error" class="error" aria-live="polite"></div><button class="button" type="submit">${register ? "Register (Demo)" : "Sign In (Demo)"}</button>
       </form>
       <button class="button outline mt-4" style="width:100%" type="button" data-action="guest">Continue as Guest</button>
@@ -809,11 +812,16 @@ function submitAuth(event) {
     if (name.length < 3) { error.textContent = "Enter your full name (at least 3 characters)."; return; }
     if (!/^[0-9]{10}$/.test(mobile)) { error.textContent = "Enter a valid 10-digit mobile number."; return; }
     if (password !== document.getElementById("authConfirm").value) { error.textContent = "Passwords do not match."; return; }
+    const user = { name, email, mobile, mode: "member" };
+    if (!writeStore(KEY.user, user)) {
+      error.textContent = "This browser could not save your registration. Check your browser storage settings and try again.";
+      return;
+    }
     authAccounts = authAccounts.filter((account) => account.email !== email);
     authAccounts.push({ email, password, name, mobile });
     authMode = "login";
-    render();
-    toast("Registration successful. You can now login.");
+    location.hash = "#/dashboard";
+    toast("Registration successful. You are now signed in.");
     return;
   }
   const account = authAccounts.find((item) => item.email === email && item.password === password);
