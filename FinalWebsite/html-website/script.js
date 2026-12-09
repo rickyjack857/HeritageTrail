@@ -78,7 +78,8 @@ const photoLookupPromises = new Map();
 const photoLookupQueue = [];
 let activePhotoLookups = 0;
 let photoObserver;
-let gallerySearchInProgress = false;
+const GALLERY_PAGE_SIZE = 6;
+let galleryCurrentPage = 1;
 const STATIC_ASSETS = {};
 const HOME_HERO_IMAGE = "../src/assets/hero-mysore-palace.jpg";
 
@@ -425,7 +426,7 @@ function explorePage(params) {
   return `<section class="section"><div class="container">
     <div class="max-2"><p class="eyebrow">Heritage Directory</p><h1>Explore India's Heritage Sites</h1><p class="lead muted">Six curated destinations in each of India's 28 states and eight union territories, with heritage guides and map directions.</p></div>
     <div class="filters mt-8">
-      <input id="explore-query" class="field" type="search" value="${esc(initialQuery)}" placeholder="Search a state, city, or famous place…" aria-label="Search heritage sites" list="india-region-search">
+      <input id="explore-query" class="field" type="search" value="${esc(initialQuery)}" placeholder="Search by State" aria-label="Search heritage sites" list="india-region-search">
       <datalist id="india-region-search">${STATES.map((state) => `<option value="${esc(state)}">`).join("")}</datalist>
       <select id="explore-category" class="field" aria-label="Filter by category"><option value="all">All categories</option>${CATEGORIES.map((item) => `<option ${initialCategory === item ? "selected" : ""} value="${esc(item)}">${esc(item)}</option>`).join("")}</select>
       <select id="explore-state" class="field" aria-label="Filter by location"><option value="all">All states & regions</option>${STATES.map((state) => `<option ${initialState === state ? "selected" : ""} value="${esc(state)}">${esc(state)}</option>`).join("")}</select>
@@ -480,46 +481,52 @@ function sitePage(site) {
 }
 function galleryPage() {
   const images = galleryImages();
-  return `<section class="section"><div class="container"><div class="max-2"><p class="eyebrow">Visual Archive</p><h1>Heritage Gallery of India</h1><p class="lead muted">Only place-specific photographs appear here. Photos found through Wikimedia Commons include source and license attribution.</p></div>
-    <div id="gallery-results" class="grid grid-3 mt-8">${galleryCards(images)}</div>
-    <div class="panel warm mt-8"><p id="gallery-photo-status" class="muted" aria-live="polite">Find additional licensed photos for destinations that do not yet have a verified image. This search uses the Wikimedia Commons public API and requires internet access.</p><button class="button" type="button" data-action="find-gallery-photos">Find Additional Place Photos</button></div>
+  const pageCount = Math.max(1, Math.ceil(images.length / GALLERY_PAGE_SIZE));
+  galleryCurrentPage = Math.min(galleryCurrentPage, pageCount);
+  const startIndex = (galleryCurrentPage - 1) * GALLERY_PAGE_SIZE;
+  return `<section class="section"><div class="container"><div class="max-2"><p class="eyebrow">Visual Archive</p><h1>Heritage Gallery of India</h1><p class="lead muted">Browse all ${SITES.length} heritage destinations. Verified Wikimedia Commons photos load as you browse and include source and license attribution. Destinations without a verified photo display a labelled location visual.</p></div>
+    <div id="gallery-results" class="grid grid-3 gallery-grid mt-8">${galleryCards(images.slice(startIndex, startIndex + GALLERY_PAGE_SIZE), startIndex)}</div>
+    <div id="gallery-pagination" class="mt-6">${galleryPagination(images.length)}</div>
   </div>${lightboxIndex >= 0 ? lightbox(images) : ""}</section>`;
 }
 function galleryImages() {
-  return SITES.filter((site) => Boolean(asset(site)));
+  return SITES;
 }
-function galleryCards(images) {
-  return images.map((site, index) => `<figure class="card"><button class="gallery-image" type="button" data-action="lightbox" data-index="${index}" aria-label="View ${esc(site.name)} larger">${imageMarkup(site)}</button><figcaption class="panel"><p class="site-location">${esc(site.city)}, ${esc(site.state)}</p><h3>${esc(site.name)}</h3><p class="muted small">${esc(site.caption || `${site.name}, ${site.city}, ${site.state}.`)}</p><p class="photo-credit-line" data-photo-credit="${esc(site.slug)}" ${site.photo ? "" : "hidden"}>${photoCreditMarkup(site)}</p></figcaption></figure>`).join("");
+function galleryCards(images, startIndex = 0) {
+  return images.map((site, index) => `<figure class="card gallery-card"><button class="gallery-image" type="button" data-action="lightbox" data-index="${startIndex + index}" aria-label="View ${esc(site.name)} larger">${imageMarkup(site)}</button><figcaption class="gallery-caption"><p class="site-location">${esc(site.city)}, ${esc(site.state)}</p><h3>${esc(site.name)}</h3><p class="muted small">${esc(site.caption || `${site.name}, ${site.city}, ${site.state}.`)}</p><p class="photo-credit-line" data-photo-credit="${esc(site.slug)}" ${site.photo ? "" : "hidden"}>${photoCreditMarkup(site)}</p></figcaption></figure>`).join("");
+}
+function galleryPagination(total) {
+  const pageCount = Math.ceil(total / GALLERY_PAGE_SIZE);
+  if (pageCount <= 1) return "";
+  const firstItem = (galleryCurrentPage - 1) * GALLERY_PAGE_SIZE + 1;
+  const lastItem = Math.min(galleryCurrentPage * GALLERY_PAGE_SIZE, total);
+  const pages = [...new Set([1, pageCount, galleryCurrentPage - 1, galleryCurrentPage, galleryCurrentPage + 1])]
+    .filter((page) => page >= 1 && page <= pageCount)
+    .sort((left, right) => left - right);
+  let previousPage = 0;
+  const pageButtons = pages.map((page) => {
+    const gap = page - previousPage > 1 ? `<span class="gallery-page-ellipsis" aria-hidden="true">&hellip;</span>` : "";
+    previousPage = page;
+    const current = page === galleryCurrentPage;
+    return `${gap}<button class="button ${current ? "" : "outline"}" type="button" data-action="gallery-page" data-page="${page}" aria-label="Page ${page}" ${current ? 'aria-current="page"' : ""}>${page}</button>`;
+  }).join("");
+  return `<nav class="gallery-pagination" aria-label="Gallery pagination">
+    <button class="button outline" type="button" data-action="gallery-page" data-page="${galleryCurrentPage - 1}" aria-label="Previous page" ${galleryCurrentPage === 1 ? "disabled" : ""}>Previous</button>
+    ${pageButtons}
+    <button class="button outline" type="button" data-action="gallery-page" data-page="${galleryCurrentPage + 1}" aria-label="Next page" ${galleryCurrentPage === pageCount ? "disabled" : ""}>Next</button>
+    <span class="gallery-page-status" aria-live="polite">Showing ${firstItem}&ndash;${lastItem} of ${total} destinations</span>
+  </nav>`;
 }
 function renderGalleryResults() {
+  const images = galleryImages();
+  const pageCount = Math.max(1, Math.ceil(images.length / GALLERY_PAGE_SIZE));
+  galleryCurrentPage = Math.min(galleryCurrentPage, pageCount);
+  const startIndex = (galleryCurrentPage - 1) * GALLERY_PAGE_SIZE;
   const results = document.getElementById("gallery-results");
-  if (results) results.innerHTML = galleryCards(galleryImages());
-}
-async function findGalleryPhotos(button) {
-  if (gallerySearchInProgress) return;
-  gallerySearchInProgress = true;
-  button.disabled = true;
-  const status = document.getElementById("gallery-photo-status");
-  const candidates = SITES.filter((site) => !asset(site) && !site.photoChecked);
-  let completed = 0;
-  const updateStatus = () => {
-    if (status) status.textContent = `Searching ${completed} of ${candidates.length} destinations. Photos are added only when place, location, and license details match.`;
-  };
-  updateStatus();
-  await Promise.all(candidates.map(async (site) => {
-    await loadPlacePhoto(site);
-    completed += 1;
-    if (completed % 6 === 0 || completed === candidates.length) {
-      renderGalleryResults();
-      updateStatus();
-    }
-  }));
-  const added = galleryImages().length - SITES.filter((site) => Boolean(site.image)).length;
-  const failures = candidates.filter((site) => site.photoLookupFailed).length;
-  if (status) {
-    status.textContent = `Search complete: ${added} place-specific Commons photo${added === 1 ? "" : "s"} available in the gallery. Other destinations keep a location visual rather than an unrelated image.${failures ? ` ${failures} lookups could not connect; reload the page to retry.` : ""}`;
-  }
-  button.textContent = "Photo Search Complete";
+  if (results) results.innerHTML = galleryCards(images.slice(startIndex, startIndex + GALLERY_PAGE_SIZE), startIndex);
+  const pagination = document.getElementById("gallery-pagination");
+  if (pagination) pagination.innerHTML = galleryPagination(images.length);
+  observePlacePhotos();
 }
 function galleryPhotoCredit(site) {
   return site.photo ? `<p class="photo-credit-line">${photoCreditMarkup(site)}</p>` : "";
@@ -528,7 +535,7 @@ function lightbox(images) {
   const index = ((lightboxIndex % images.length) + images.length) % images.length;
   const site = images[index];
   return `<div class="lightbox" role="dialog" aria-modal="true" aria-label="${esc(site.name)} preview" data-action="lightbox-backdrop"><div class="lightbox-inner" data-stop>
-    <div class="lightbox-photo"><img src="${esc(asset(site))}" alt="${esc(site.caption)}">
+    <div class="lightbox-photo">${asset(site) ? `<img src="${esc(asset(site))}" alt="${esc(site.caption)}">` : locationVisual(site)}
       <button class="icon-button lightbox-close" type="button" data-action="close-lightbox" aria-label="Close lightbox">✕</button>
       <button class="icon-button" style="position:absolute;top:50%;left:.8rem" type="button" data-action="lightbox-prev" aria-label="Previous image">‹</button>
       <button class="icon-button" style="position:absolute;top:50%;right:.8rem" type="button" data-action="lightbox-next" aria-label="Next image">›</button>
@@ -875,7 +882,15 @@ app.addEventListener("click", (event) => {
     select.value = select.value === button.dataset.category ? "all" : button.dataset.category;
     updateExploreResults();
   }
-  if (action === "find-gallery-photos") { findGalleryPhotos(button); }
+  if (action === "gallery-page") {
+    const page = Number(button.dataset.page);
+    const pageCount = Math.ceil(galleryImages().length / GALLERY_PAGE_SIZE);
+    if (Number.isInteger(page) && page >= 1 && page <= pageCount) {
+      galleryCurrentPage = page;
+      renderGalleryResults();
+      document.querySelector(`#gallery-pagination [data-page="${page}"]`)?.focus();
+    }
+  }
   if (action === "lightbox") { lightboxIndex = Number(button.dataset.index); render(); }
   if (action === "close-lightbox" || action === "lightbox-backdrop") { lightboxIndex = -1; render(); }
   if (action === "lightbox-prev") { lightboxIndex -= 1; render(); }
