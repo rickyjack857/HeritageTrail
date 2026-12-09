@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/FinalWebsite/html-website/home.html",
+      "permanent": false
+    }
+  ]
+}
